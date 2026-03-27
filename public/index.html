@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Unity · Mission Control</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap');
+:root{
+  --bg:#05070b;--surf:#080d14;--panel:#0a1018;--bd:#111e2d;--bd2:#192840;
+  --text:#b4c8dc;--dim:#243344;--muted:#3b5068;
+  --amber:#f5a820;--amber2:#ffd166;--red:#ff4040;--green:#35e07a;--purple:#c97bff;
+  --c1:#f5a820;--c2:#45c0ff;--c3:#35e07a;
+  --hud:'Orbitron',sans-serif;--mono:'Share Tech Mono',monospace;
+  --hh:46px;--mic:48px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:12px;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0,rgba(0,0,0,.06) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:9999}
+/* Header */
+#hdr{height:var(--hh);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--bd);flex-shrink:0;position:relative}
+#hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));opacity:.35}
+.logo{font-family:var(--hud);font-size:13px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);text-shadow:0 0 14px rgba(245,168,32,.45)}
+.hd{width:1px;height:20px;background:var(--bd2)}
+.ws-pill{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ws-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s,box-shadow .3s}
+.ws-dot.live{background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hd-clock{font-family:var(--hud);font-size:11px;color:var(--amber2);letter-spacing:.1em;opacity:.65;margin-left:auto}
+.pips{display:flex;gap:5px}
+.pip{display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:2px;border:1px solid var(--bd2);background:var(--surf);font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);transition:all .3s}
+.pip[data-s="1"].live{border-color:var(--c1);color:var(--c1);background:color-mix(in srgb,var(--c1) 12%,transparent)}
+.pip[data-s="2"].live{border-color:var(--c2);color:var(--c2);background:color-mix(in srgb,var(--c2) 12%,transparent)}
+.pip[data-s="3"].live{border-color:var(--c3);color:var(--c3);background:color-mix(in srgb,var(--c3) 12%,transparent)}
+.pip-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.pip.live .pip-dot{animation:blink 1.6s infinite}
+/* Mic bar */
+#micbar{height:var(--mic);display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--bd);flex-shrink:0}
+#mic-btn{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:3px;cursor:pointer;border:1.5px solid var(--muted);background:var(--surf);font-family:var(--hud);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:all .2s}
+#mic-btn:hover{border-color:var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 10%,transparent)}
+#mic-btn.active{border-color:var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 18%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--purple) 40%,transparent);animation:mic-pulse 1.6s ease-in-out infinite}
+@keyframes mic-pulse{0%,100%{box-shadow:0 0 8px color-mix(in srgb,var(--purple) 35%,transparent)}50%{box-shadow:0 0 18px color-mix(in srgb,var(--purple) 65%,transparent)}}
+#mic-btn svg{width:14px;height:14px;fill:currentColor}
+#mic-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:all .2s}
+#mic-btn.active #mic-dot{background:var(--purple);box-shadow:0 0 6px var(--purple);animation:blink .8s infinite}
+#level-wrap{flex:1;max-width:200px;height:6px;background:var(--dim);border-radius:3px;overflow:hidden}
+#level-fill{height:100%;width:0%;background:var(--purple);border-radius:3px;transition:width .04s}
+.tgt-lbl{font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tgt-btn{padding:3px 9px;border-radius:2px;cursor:pointer;font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--bd2);background:var(--surf);color:var(--muted);transition:all .2s}
+.tgt-btn.sel{border-color:currentColor;background:color-mix(in srgb,currentColor 14%,transparent)}
+.tgt-btn[data-t="all"].sel{color:var(--amber);border-color:var(--amber)}
+.tgt-btn[data-t="1"].sel{color:var(--c1);border-color:var(--c1)}
+.tgt-btn[data-t="2"].sel{color:var(--c2);border-color:var(--c2)}
+.tgt-btn[data-t="3"].sel{color:var(--c3);border-color:var(--c3)}
+#mic-status{font-size:10px;color:var(--muted);letter-spacing:.04em}
+#dsp-pill{display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:2px;border:1px solid var(--bd2);background:var(--surf);font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);transition:all .3s}
+#dsp-pill.active{border-color:var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 10%,transparent)}
+#dsp-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+/* Body */
+#body{display:grid;grid-template-columns:1fr 1fr 1fr 196px;height:calc(100vh - var(--hh) - var(--mic));gap:2px;background:var(--bd)}
+/* Slot card */
+.sc{background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;--color:var(--muted)}
+.sc[data-s="1"]{--color:var(--c1)}.sc[data-s="2"]{--color:var(--c2)}.sc[data-s="3"]{--color:var(--c3)}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--color);opacity:0;transition:opacity .5s;z-index:5}
+.sc.live::before{opacity:1;box-shadow:0 0 10px var(--color)}
+.sc-top{display:flex;align-items:center;gap:7px;padding:6px 9px;background:var(--panel);border-bottom:1px solid var(--bd);flex-shrink:0;z-index:3}
+.sc-num{font-family:var(--hud);font-size:19px;font-weight:900;line-height:1;color:var(--color);opacity:.22;transition:opacity .4s;min-width:20px}
+.sc.live .sc-num{opacity:1;text-shadow:0 0 10px var(--color)}
+.sc-meta{flex:1;min-width:0}
+.sc-name{font-family:var(--hud);font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.sc-sub{font-size:9px;color:var(--muted);letter-spacing:.04em;margin-top:1px}
+.sc-badge{font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:2px;border:1px solid var(--bd2);background:var(--surf);color:var(--muted);transition:all .3s}
+.sc.live .sc-badge{background:color-mix(in srgb,var(--color) 14%,transparent);border-color:color-mix(in srgb,var(--color) 55%,transparent);color:var(--color)}
+.btn-s{padding:2px 7px;border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:9px;background:transparent;border:1px solid var(--bd2);color:var(--muted);transition:all .2s}
+.btn-s:hover:not(:disabled){border-color:var(--color);color:var(--color);background:color-mix(in srgb,var(--color) 10%,transparent)}
+.btn-s:disabled{opacity:.25;cursor:not-allowed}
+.sc-screen{flex:1;position:relative;background:#020408;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sc-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;image-rendering:optimizeQuality}
+.sc.live .sc-video{display:block}
+.sc-idle{display:flex;flex-direction:column;align-items:center;gap:9px;opacity:.17;pointer-events:none}
+.sc.live .sc-idle{display:none}
+.idle-ring{width:34px;height:34px;border:1.5px solid var(--color);border-top-color:transparent;border-radius:50%;animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.idle-lbl{font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--color)}
+.bkt{position:absolute;width:11px;height:11px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+.sc.live .bkt{opacity:.45}
+.bkt.tl{top:7px;left:7px;border-top:1.5px solid var(--color);border-left:1.5px solid var(--color)}
+.bkt.tr{top:7px;right:7px;border-top:1.5px solid var(--color);border-right:1.5px solid var(--color)}
+.bkt.bl{bottom:7px;left:7px;border-bottom:1.5px solid var(--color);border-left:1.5px solid var(--color)}
+.bkt.br{bottom:7px;right:7px;border-bottom:1.5px solid var(--color);border-right:1.5px solid var(--color)}
+.sc-fps{position:absolute;bottom:7px;right:8px;font-family:var(--hud);font-size:9px;font-weight:700;color:var(--color);opacity:0;pointer-events:none;z-index:4;text-shadow:0 0 8px var(--color);transition:opacity .3s}
+.sc.live .sc-fps{opacity:.55}
+.sc-lat{position:absolute;bottom:7px;left:8px;font-family:var(--hud);font-size:9px;color:var(--color);opacity:0;pointer-events:none;z-index:4;text-shadow:0 0 8px var(--color);transition:opacity .3s}
+.sc.live .sc-lat{opacity:.55}
+.sc-bw{height:30px;flex-shrink:0;background:var(--panel);border-top:1px solid var(--bd);position:relative;overflow:hidden}
+.sc-bw canvas{display:block;width:100%;height:100%}
+.bw-lbl{position:absolute;top:50%;left:7px;transform:translateY(-50%);font-size:8px;color:var(--dim);pointer-events:none}
+.bw-v{position:absolute;top:50%;right:7px;transform:translateY(-50%);font-family:var(--hud);font-size:9px;color:var(--color);opacity:0;transition:opacity .3s}
+.sc.live .bw-v{opacity:.65}
+.sc-strip{display:flex;gap:4px;padding:4px 6px;background:var(--surf);border-top:1px solid var(--bd);overflow-x:auto;flex-shrink:0;min-height:52px;align-items:center}
+.sc-strip::-webkit-scrollbar{height:2px}
+.sc-strip::-webkit-scrollbar-thumb{background:var(--bd2)}
+.thumb-wrap{position:relative;flex-shrink:0;display:inline-flex}
+.thumb{height:38px;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--bd2);border-radius:2px;cursor:pointer;opacity:.55;display:block;transition:opacity .2s,border-color .2s}
+.thumb:hover{opacity:1;border-color:var(--color)}
+.thumb-del{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:var(--red);border:none;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:9px;color:#fff;line-height:1;font-weight:700;z-index:10;transition:transform .15s}
+.thumb-wrap:hover .thumb-del{display:flex}
+.thumb-del:hover{transform:scale(1.2)}
+.no-shots{font-size:9px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.sc-stats{display:flex;background:var(--panel);border-top:1px solid var(--bd);flex-shrink:0}
+.ss{flex:1;padding:4px 7px;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:1px}
+.ss:last-child{border-right:none}
+.ss-l{font-size:8px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ss-v{font-family:var(--hud);font-size:12px;font-weight:700;color:var(--dim);line-height:1;transition:color .3s}
+.sc.live .ss-v{color:var(--color)}
+/* ── Chat panel ──────────────────────────────────────────────────────── */
+.sc-chat{display:flex;flex-direction:column;background:var(--bg);border-top:1px solid var(--bd);flex-shrink:0;height:130px}
+.chat-hdr{display:flex;align-items:center;gap:6px;padding:3px 7px;background:var(--panel);border-bottom:1px solid var(--bd);flex-shrink:0}
+.chat-hdr-lbl{font-family:var(--hud);font-size:7px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);flex:1}
+.chat-unread{display:none;min-width:14px;height:14px;border-radius:7px;background:var(--color);font-family:var(--hud);font-size:7px;font-weight:900;color:#000;align-items:center;justify-content:center;padding:0 3px}
+.chat-unread.vis{display:flex}
+.chat-panes{display:flex;flex:1;overflow:hidden;gap:1px;background:var(--bd)}
+.chat-recv,.chat-send-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.chat-pane-hdr{font-family:var(--hud);font-size:7px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:3px 6px;background:var(--surf);border-bottom:1px solid var(--bd);flex-shrink:0}
+.chat-recv-hdr{color:var(--color);opacity:.7}
+.chat-send-hdr{color:var(--purple);opacity:.7}
+.chat-recv-msgs{flex:1;overflow-y:auto;padding:3px 5px;display:flex;flex-direction:column;gap:2px}
+.chat-recv-msgs::-webkit-scrollbar{width:2px}
+.chat-recv-msgs::-webkit-scrollbar-thumb{background:var(--bd2)}
+.chat-msg{font-size:9px;line-height:1.4;padding:2px 5px;border-radius:2px;word-break:break-word}
+.chat-msg.recv{background:color-mix(in srgb,var(--color) 8%,transparent);border-left:2px solid var(--color);color:var(--text)}
+.chat-msg.sent{background:color-mix(in srgb,var(--purple) 8%,transparent);border-left:2px solid var(--purple);color:var(--text)}
+.chat-msg-time{font-size:8px;color:var(--muted);opacity:.6;margin-right:4px;flex-shrink:0}
+.chat-send-wrap{position:relative}
+.chat-send-msgs{flex:1;overflow-y:auto;padding:3px 5px;display:flex;flex-direction:column;gap:2px}
+.chat-send-msgs::-webkit-scrollbar{width:2px}
+.chat-send-msgs::-webkit-scrollbar-thumb{background:var(--bd2)}
+.chat-input-row{display:flex;gap:3px;padding:3px 5px;background:var(--panel);border-top:1px solid var(--bd);flex-shrink:0}
+.chat-input{flex:1;background:var(--surf);border:1px solid var(--bd2);border-radius:2px;color:var(--text);font-family:var(--mono);font-size:9px;padding:3px 6px;outline:none;transition:border-color .2s}
+.chat-input:focus{border-color:var(--purple)}
+.chat-input::placeholder{color:var(--dim)}
+.chat-input:disabled{opacity:.3;cursor:not-allowed}
+.chat-send-btn{padding:3px 8px;border-radius:2px;cursor:pointer;font-family:var(--hud);font-size:7px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--purple);background:color-mix(in srgb,var(--purple) 10%,transparent);color:var(--purple);transition:all .2s;flex-shrink:0}
+.chat-send-btn:hover:not(:disabled){background:color-mix(in srgb,var(--purple) 22%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--purple) 30%,transparent)}
+.chat-send-btn:disabled{opacity:.25;cursor:not-allowed}
+.chat-empty{font-size:8px;color:var(--dim);letter-spacing:.06em;text-align:center;margin-top:8px;opacity:.6}
+/* Side panel */
+#side{background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.s-hdr{padding:9px 12px 6px;border-bottom:1px solid var(--bd);font-family:var(--hud);font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.s-hdr-dl{padding:2px 7px;border-radius:2px;cursor:pointer;font-family:var(--hud);font-size:7px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--bd2);background:var(--surf);color:var(--muted);transition:all .2s;flex-shrink:0}
+.s-hdr-dl:hover{border-color:var(--amber);color:var(--amber);background:color-mix(in srgb,var(--amber) 10%,transparent)}
+#gauges{padding:8px 10px 4px;border-bottom:1px solid var(--bd);flex-shrink:0}
+.g-row{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.g-id{font-family:var(--hud);font-size:11px;font-weight:900;min-width:13px;color:var(--dim);transition:color .3s}
+.g-row.live .g-id{color:var(--color)}
+.g-bar-w{flex:1;height:3px;background:var(--bd2);border-radius:2px;overflow:hidden}
+.g-fill{height:100%;background:var(--color);border-radius:2px;width:0%;transition:width .4s}
+.g-txt{font-size:9px;color:var(--muted);min-width:38px;text-align:right}
+#log-wrap{flex:1;overflow-y:auto;padding:3px 0}
+#log-wrap::-webkit-scrollbar{width:2px}
+#log-wrap::-webkit-scrollbar-thumb{background:var(--bd2)}
+.lr{display:flex;gap:5px;padding:2px 10px;font-size:10px;color:var(--muted);border-left:2px solid transparent;line-height:1.5}
+.lr.info{color:var(--text);border-color:var(--green)}.lr.warn{color:var(--amber);border-color:var(--amber)}.lr.error{color:var(--red);border-color:var(--red)}.lr.del{color:var(--red);border-color:var(--red)}
+.lr-t{opacity:.4;flex-shrink:0}.lr-m{word-break:break-all}
+/* Fullscreen overlay */
+#fs{display:none;position:fixed;inset:0;background:#000;z-index:500;align-items:center;justify-content:center}
+#fs.open{display:flex}
+#fs-img{max-width:100vw;max-height:100vh;object-fit:contain}
+#fs-hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px 15px;background:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);pointer-events:none}
+#fs-name{font-family:var(--hud);font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--amber)}
+#fs-fps{font-family:var(--hud);font-size:10px;color:var(--amber2);opacity:.55}
+#fs-close{position:absolute;top:10px;right:13px;font-family:var(--mono);font-size:11px;color:var(--muted);cursor:pointer;padding:3px 8px;border:1px solid var(--bd2);border-radius:2px;background:rgba(0,0,0,.5);pointer-events:auto}
+/* Lightbox */
+#lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:600;align-items:center;justify-content:center;cursor:zoom-out;backdrop-filter:blur(6px)}
+#lb.open{display:flex}
+#lb-img{max-width:92vw;max-height:92vh;border-radius:2px}
+#lb-dl{position:absolute;bottom:22px;font-family:var(--hud);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2);text-decoration:none;padding:6px 16px;border:1px solid var(--amber);border-radius:2px;background:rgba(0,0,0,.6);cursor:pointer}
+#lb-del-btn{position:absolute;bottom:22px;right:24px;font-family:var(--hud);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);padding:6px 14px;border:1px solid var(--red);border-radius:2px;background:rgba(0,0,0,.6);cursor:pointer}
+#lb-del-btn:hover{background:color-mix(in srgb,var(--red) 20%,transparent)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="logo">Mission Control</div><div class="hd"></div>
+  <div class="ws-pill"><div class="ws-dot" id="ws-dot"></div><span id="ws-lbl">connecting</span></div>
+  <div class="hd-clock" id="clock">00:00:00</div>
+  <div class="pips">
+    <div class="pip" data-s="1"><div class="pip-dot"></div>S1</div>
+    <div class="pip" data-s="2"><div class="pip-dot"></div>S2</div>
+    <div class="pip" data-s="3"><div class="pip-dot"></div>S3</div>
+  </div>
+</div>
+
+<div id="micbar">
+  <button id="mic-btn">
+    <div id="mic-dot"></div>
+    <svg viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm-1 18.93V22h2v-2.07A8.001 8.001 0 0 0 20 12h-2a6 6 0 0 1-12 0H4a8.001 8.001 0 0 0 7 7.93z"/></svg>
+    <span id="mic-btn-lbl">Start Mic</span>
+  </button>
+  <div id="level-wrap"><div id="level-fill"></div></div>
+  <div class="hd"></div>
+  <span class="tgt-lbl">Send to</span>
+  <button class="tgt-btn sel" data-t="all">ALL</button>
+  <button class="tgt-btn" data-t="1">S1</button>
+  <button class="tgt-btn" data-t="2">S2</button>
+  <button class="tgt-btn" data-t="3">S3</button>
+  <div class="hd"></div>
+  <div id="dsp-pill"><div id="dsp-dot"></div>DSP</div>
+  <div class="hd"></div>
+  <span id="mic-status">mic off</span>
+</div>
+
+<div id="body">
+  <div id="side">
+    <div class="s-hdr">Bandwidth</div>
+    <div id="gauges"></div>
+    <div class="s-hdr" style="border-top:1px solid var(--bd)">
+      <span>Events</span>
+      <button class="s-hdr-dl" id="dl-events-btn" title="Download all events as PDF">⬇ PDF</button>
+    </div>
+    <div id="log-wrap"></div>
+  </div>
+</div>
+
+<div id="fs"><div id="fs-hud"><div id="fs-name">—</div><div id="fs-fps">— fps</div></div><div id="fs-close" onclick="closeFs()">✕ close</div><img id="fs-img" src="" alt=""/></div>
+<div id="lb" onclick="closeLb()">
+  <img id="lb-img" src="" alt=""/>
+  <a id="lb-dl" href="#" download>⬇ download</a>
+  <button id="lb-del-btn" onclick="deleteLbShot(event)">🗑 delete</button>
+</div>
+
+<script id="worklet-src" type="text/plain">
+class MicProcessor extends AudioWorkletProcessor {
+  constructor(){
+    super();
+    this._size = 960;
+    this._buf  = new Float32Array(this._size * 2);
+    this._len  = 0;
+    this._seq  = 0;
+  }
+  process(inputs){
+    const ch = inputs[0]?.[0];
+    if(!ch || !ch.length) return true;
+    if(this._len + ch.length > this._buf.length){
+      const bigger = new Float32Array((this._len + ch.length) * 2);
+      bigger.set(this._buf.subarray(0, this._len));
+      this._buf = bigger;
+    }
+    this._buf.set(ch, this._len);
+    this._len += ch.length;
+    while(this._len >= this._size){
+      const chunk = this._buf.slice(0, this._size);
+      this._buf.copyWithin(0, this._size, this._len);
+      this._len -= this._size;
+      let ss = 0;
+      for(let i = 0; i < chunk.length; i++) ss += chunk[i] * chunk[i];
+      const rms = Math.sqrt(ss / chunk.length);
+      const seq = this._seq;
+      this._seq = (this._seq + 1) >>> 0;
+      const seqBuf = new Uint8Array(4);
+      seqBuf[0] = (seq >>> 24) & 0xff;
+      seqBuf[1] = (seq >>> 16) & 0xff;
+      seqBuf[2] = (seq >>>  8) & 0xff;
+      seqBuf[3] =  seq         & 0xff;
+      this.port.postMessage(
+        { rms, pcmBuf: chunk.buffer, seqBuf: seqBuf.buffer },
+        [chunk.buffer, seqBuf.buffer]
+      );
+    }
+    return true;
+  }
+}
+registerProcessor('mic-processor', MicProcessor);
+</script>
+
+<script>
+(function(){
+'use strict';
+
+const IDS    = [1,2,3];
+const COLORS = {1:'#f5a820',2:'#45c0ff',3:'#35e07a'};
+const BW_N   = 40;
+const SR     = 48000;
+const VAD    = 0.003;
+
+/* ── Build slot cards ──────────────────────────────────────────────── */
+const body = document.getElementById('body');
+IDS.forEach(id => {
+  const d = document.createElement('div');
+  d.className='sc'; d.id=`sc-${id}`; d.dataset.s=id;
+  d.innerHTML=`
+    <div class="sc-top">
+      <div class="sc-num">${id}</div>
+      <div class="sc-meta"><div class="sc-name" id="sn-${id}">Quest ${id}</div><div class="sc-sub" id="su-${id}">awaiting</div></div>
+      <div class="sc-badge" id="sb-${id}">offline</div>
+      <button class="btn-s" id="bshot-${id}" disabled>⊙ shot</button>
+      <button class="btn-s" id="bfs-${id}">⛶</button>
+    </div>
+    <div class="sc-screen" id="ss-${id}">
+      <img class="sc-video" id="sv-${id}" alt="slot ${id}"/>
+      <div class="sc-idle"><div class="idle-ring"></div><div class="idle-lbl">slot ${id} · offline</div></div>
+      <div class="bkt tl"></div><div class="bkt tr"></div><div class="bkt bl"></div><div class="bkt br"></div>
+      <div class="sc-fps" id="sf-${id}">-- fps</div>
+      <div class="sc-lat" id="sl-${id}">-- ms</div>
+    </div>
+    <div class="sc-bw"><canvas id="bwc-${id}"></canvas><span class="bw-lbl">bw</span><span class="bw-v" id="bwv-${id}">—</span></div>
+    <div class="sc-strip" id="strip-${id}"><span class="no-shots">no screenshots</span></div>
+    <div class="sc-stats">
+      <div class="ss"><div class="ss-l">Frames</div><div class="ss-v" id="stf-${id}">—</div></div>
+      <div class="ss"><div class="ss-l">FPS</div>   <div class="ss-v" id="stfps-${id}">—</div></div>
+      <div class="ss"><div class="ss-l">Latency</div><div class="ss-v" id="stlat-${id}">—</div></div>
+      <div class="ss"><div class="ss-l">Shots</div> <div class="ss-v" id="stsh-${id}">0</div></div>
+    </div>
+    <div class="sc-chat">
+      <div class="chat-hdr">
+        <span class="chat-hdr-lbl">💬 Chat · Slot ${id}</span>
+        <span class="chat-unread" id="cu-${id}">0</span>
+      </div>
+      <div class="chat-panes">
+        <div class="chat-recv">
+          <div class="chat-pane-hdr chat-recv-hdr">▼ received</div>
+          <div class="chat-recv-msgs" id="cr-${id}"><div class="chat-empty">no messages yet</div></div>
+        </div>
+        <div class="chat-send-wrap">
+          <div class="chat-pane-hdr chat-send-hdr">▲ sent</div>
+          <div class="chat-send-msgs" id="cs-${id}"><div class="chat-empty">nothing sent yet</div></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="ci-${id}" type="text" placeholder="type message…" maxlength="300" disabled/>
+            <button class="chat-send-btn" id="cb-${id}" disabled>send</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  body.insertBefore(d, document.getElementById('side'));
+});
+
+const gauges = document.getElementById('gauges');
+IDS.forEach(id => {
+  gauges.insertAdjacentHTML('beforeend',`
+    <div class="g-row" id="gr-${id}" style="--color:${COLORS[id]}">
+      <div class="g-id">${id}</div>
+      <div class="g-bar-w"><div class="g-fill" id="gf-${id}"></div></div>
+      <div class="g-txt" id="gt-${id}">0 B/s</div>
+    </div>`);
+});
+
+const $ = id => document.getElementById(id);
+setInterval(() => $('clock').textContent = new Date().toLocaleTimeString('en',{hour12:false}), 500);
+
+/* ── Slot state ────────────────────────────────────────────────────── */
+const S = {};
+IDS.forEach(id => {
+  S[id] = {
+    connected:false, name:`Quest ${id}`,
+    frames:0, shots:0,
+    fpsCount:0, fpsLast:Date.now(), fpsVal:'--',
+    latencyMs:-1, bwBps:0,
+    bwHist: new Array(BW_N).fill(0),
+  };
+});
+
+const urlPool    = {};
+// FIX: deviceSlot maps sanitised device name → slot id.
+// Always keep this in sync whenever we learn a mapping.
+const deviceSlot = {};
+
+/* ── Slot helpers ──────────────────────────────────────────────────── */
+function setConn(id, yes, name){
+  const s = S[id]; s.connected = yes;
+  if(name){
+    s.name = name;
+    // Keep deviceSlot populated with both the raw and sanitised name
+    deviceSlot[name] = id;
+    deviceSlot[sanitiseName(name)] = id;
+  }
+  $(`sc-${id}`).classList.toggle('live', yes);
+  $(`sb-${id}`).textContent  = yes ? 'live' : 'offline';
+  $(`su-${id}`).textContent  = yes ? `streaming · ${s.name}` : 'awaiting';
+  $(`sn-${id}`).textContent  = s.name;
+  $(`bshot-${id}`).disabled  = !yes;
+  document.querySelector(`.pip[data-s="${id}"]`).classList.toggle('live', yes);
+  $(`gr-${id}`).classList.toggle('live', yes);
+  setChatEnabled(id, yes);
+  if(!yes){ s.fpsVal='--'; s.latencyMs=-1; s.bwBps=0; }
+}
+
+// Sanitise a device name the same way the server does
+function sanitiseName(name){
+  return (name||'Unknown').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim()||'Unknown';
+}
+
+function tickFrame(id){
+  const s = S[id]; s.frames++; s.fpsCount++;
+  $(`stf-${id}`).textContent = s.frames;
+  const now = Date.now();
+  if(now - s.fpsLast >= 900){
+    const fps = Math.round(s.fpsCount / ((now - s.fpsLast) / 1000));
+    s.fpsVal = fps; s.fpsCount = 0; s.fpsLast = now;
+    $(`sf-${id}`).textContent    = fps + ' fps';
+    $(`stfps-${id}`).textContent = fps;
+    if(fsSlot === id) $('fs-fps').textContent = fps + ' fps';
+  }
+}
+function setLat(id, ms){
+  S[id].latencyMs = ms;
+  if(ms >= 0){ $(`sl-${id}`).textContent = ms+' ms'; $(`stlat-${id}`).textContent = ms+' ms'; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   CHAT — per-slot history + UI
+   ══════════════════════════════════════════════════════════════════════ */
+const chatHistory = {1:[], 2:[], 3:[]};
+const MAX_CHAT_HISTORY = 200;
+
+function _chatTime(){
+  return new Date().toLocaleTimeString('en',{hour12:false});
+}
+function _scrollBottom(el){ el.scrollTop = el.scrollHeight; }
+function _appendBubble(container, dir, text, time){
+  const ph = container.querySelector('.chat-empty');
+  if(ph) ph.remove();
+  const row = document.createElement('div');
+  row.className = `chat-msg ${dir}`;
+  row.innerHTML = `<span class="chat-msg-time">${time}</span>${_escHtml(text)}`;
+  container.appendChild(row);
+  _scrollBottom(container);
+}
+function _escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function recvChatMsg(slotId, text){
+  const t = _chatTime();
+  chatHistory[slotId].push({ dir:'recv', text, time:t });
+  if(chatHistory[slotId].length > MAX_CHAT_HISTORY) chatHistory[slotId].shift();
+  _appendBubble($(`cr-${slotId}`), 'recv', text, t);
+  const badge = $(`cu-${slotId}`);
+  const cur = parseInt(badge.textContent)||0;
+  badge.textContent = cur + 1;
+  badge.classList.add('vis');
+  log(`chat recv · slot ${slotId}: ${text}`, 'info');
+}
+
+function sendChatMsg(slotId, text){
+  text = text.trim();
+  if(!text || !ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ cmd: 'chat', slotId, text }));
+  const t = _chatTime();
+  chatHistory[slotId].push({ dir:'sent', text, time:t });
+  if(chatHistory[slotId].length > MAX_CHAT_HISTORY) chatHistory[slotId].shift();
+  _appendBubble($(`cs-${slotId}`), 'sent', text, t);
+  log(`chat sent → slot ${slotId}: ${text}`, 'info');
+}
+
+function _initChatSlot(id){
+  const input = $(`ci-${id}`);
+  const btn   = $(`cb-${id}`);
+  const doSend = () => {
+    const v = input.value.trim();
+    if(!v) return;
+    sendChatMsg(id, v);
+    input.value = '';
+    input.focus();
+  };
+  btn.onclick = doSend;
+  input.onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); doSend(); } };
+  input.onfocus = () => {
+    $(`cu-${id}`).textContent = '0';
+    $(`cu-${id}`).classList.remove('vis');
+  };
+}
+
+function setChatEnabled(id, yes){
+  $(`ci-${id}`).disabled = !yes;
+  $(`cb-${id}`).disabled = !yes;
+  if(yes) $(`ci-${id}`).placeholder = 'type message…';
+  else    $(`ci-${id}`).placeholder = 'slot offline';
+}
+
+IDS.forEach(id => _initChatSlot(id));
+
+/* ── Bandwidth ─────────────────────────────────────────────────────── */
+let maxBw = 1;
+function updateBw(id, bps){
+  if(bps > maxBw) maxBw = bps;
+  $(`gf-${id}`).style.width = Math.min(100, (bps/maxBw)*100) + '%';
+  const t = fmtBw(bps); $(`gt-${id}`).textContent = t; $(`bwv-${id}`).textContent = t;
+  S[id].bwHist.push(bps); S[id].bwHist.shift(); drawBw(id);
+}
+function fmtBw(b){ if(b>=1048576) return (b/1048576).toFixed(1)+' MB/s'; if(b>=1024) return (b/1024).toFixed(0)+' KB/s'; return b+' B/s'; }
+function drawBw(id){
+  const c = $(`bwc-${id}`); if(!c) return;
+  const w = c.offsetWidth, h = c.offsetHeight;
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  const ctx = c.getContext('2d'); ctx.clearRect(0,0,w,h);
+  const hist = S[id].bwHist, peak = Math.max(...hist,1), col = COLORS[id];
+  const g = ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0, col+'44'); g.addColorStop(1, col+'00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0,h);
+  hist.forEach((v,i) => ctx.lineTo((i/(BW_N-1))*w, h-(v/peak)*(h-2)));
+  ctx.lineTo(w,h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 1;
+  ctx.globalAlpha = S[id].connected ? .5 : .12;
+  ctx.beginPath();
+  hist.forEach((v,i) => { const x=(i/(BW_N-1))*w, y=h-(v/peak)*(h-2); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   SCREENSHOT MANAGEMENT
+   ══════════════════════════════════════════════════════════════════════ */
+
+// FIX: addShot now receives and stores slotId explicitly.
+// It also passes slotId through to openLb so deletion works correctly.
+function addShot(slotId, url, name, device){
+  // Keep deviceSlot in sync whenever we learn a device→slot mapping
+  if(slotId != null){
+    deviceSlot[device] = slotId;
+    deviceSlot[sanitiseName(device)] = slotId;
+  }
+
+  const strip = $(`strip-${slotId}`);
+  if(!strip) return;
+  const ph = strip.querySelector('.no-shots'); if(ph) ph.remove();
+  if(strip.querySelector(`[data-name="${CSS.escape(name)}"]`)) return;
+
+  const wrap = document.createElement('div');
+  wrap.className       = 'thumb-wrap';
+  wrap.dataset.name    = name;
+  wrap.dataset.device  = device;
+  wrap.dataset.url     = url;
+  wrap.dataset.slotId  = slotId;
+
+  const img = document.createElement('img');
+  img.className = 'thumb'; img.src=url; img.alt=name; img.title=`${device} · ${name}`;
+  // FIX: pass slotId explicitly to openLb
+  img.onclick = e => { e.stopPropagation(); openLb(url, name, device, slotId); };
+
+  const del = document.createElement('button');
+  del.className = 'thumb-del'; del.title = 'Delete screenshot'; del.textContent = '✕';
+  del.onclick = e => { e.stopPropagation(); deleteShot(device, name, slotId); };
+
+  wrap.appendChild(img); wrap.appendChild(del);
+  strip.insertBefore(wrap, strip.firstChild);
+
+  S[slotId].shots++;
+  $(`stsh-${slotId}`).textContent = S[slotId].shots;
+
+  const wraps = strip.querySelectorAll('.thumb-wrap');
+  if(wraps.length > 10) wraps[wraps.length-1].remove();
+}
+
+function removeShot(device, name){
+  document.querySelectorAll(`.thumb-wrap[data-device="${CSS.escape(device)}"][data-name="${CSS.escape(name)}"]`)
+    .forEach(el => {
+      const strip = el.closest('.sc-strip');
+      el.remove();
+      if(strip && strip.querySelectorAll('.thumb-wrap').length === 0)
+        strip.innerHTML = '<span class="no-shots">no screenshots</span>';
+      const sc = strip?.closest('.sc');
+      if(sc){ const id = parseInt(sc.dataset.s); if(S[id] && S[id].shots > 0){ S[id].shots--; $(`stsh-${id}`).textContent = S[id].shots; } }
+    });
+}
+
+async function deleteShot(device, name, slotId){
+  try{
+    const res = await fetch(`/api/screenshots/${encodeURIComponent(device)}/${encodeURIComponent(name)}`, { method:'DELETE' });
+    if(!res.ok){ const e=await res.json(); throw new Error(e.error||res.status); }
+    log(`delete requested · ${device} / ${name}`, 'del');
+  }catch(err){
+    log(`delete failed: ${err.message}`, 'error');
+  }
+}
+
+/* ── Fullscreen / Lightbox ─────────────────────────────────────────── */
+let fsSlot=null;
+const fsEl=$('fs'), fsImg=$('fs-img');
+
+function openFs(id){
+  const img = $(`sv-${id}`);
+  if(!img.src || !S[id].connected) return;
+  fsSlot = id; fsImg.src = img.src;
+  $('fs-name').textContent = S[id].name;
+  $('fs-fps').textContent  = S[id].fpsVal + ' fps';
+  $('fs-name').style.color = COLORS[id];
+  fsEl.classList.add('open');
+}
+window.closeFs = () => { fsEl.classList.remove('open'); fsSlot = null; };
+fsEl.onclick = e => { if(e.target===fsEl||e.target===fsImg) closeFs(); };
+function maybeSyncFs(id){ if(fsSlot!==id||!fsEl.classList.contains('open')) return; const i=$(`sv-${id}`); if(i.src!==fsImg.src) fsImg.src=i.src; }
+
+IDS.forEach(id => {
+  $(`bshot-${id}`).onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ cmd: 'screenshot', slotId: id }));
+      log(`screenshot requested · slot ${id}`, 'info');
+    }
+  };
+});
+
+// FIX: Lightbox now stores slotId explicitly so deletion never guesses.
+const lb=$('lb'), lbImg=$('lb-img'), lbDl=$('lb-dl');
+let _lbDevice='', _lbName='', _lbSlot=null;
+
+function openLb(src, name, device, slotId){
+  lbImg.src=src; lbDl.href=src; lbDl.download=name||'shot.png';
+  _lbDevice=device||''; _lbName=name||''; _lbSlot=slotId??null;
+  lb.classList.add('open');
+}
+window.closeLb = () => {
+  lb.classList.remove('open');
+  _lbDevice=''; _lbName=''; _lbSlot=null;
+};
+window.deleteLbShot = async (e) => {
+  e.stopPropagation();
+  if(!_lbDevice||!_lbName) return;
+  const d=_lbDevice, n=_lbName, sid=_lbSlot;
+  closeLb();
+  await deleteShot(d, n, sid);
+};
+
+/* ── Log ───────────────────────────────────────────────────────────── */
+const logWrap = $('log-wrap');
+function log(msg, level='default'){
+  const r = document.createElement('div');
+  r.className = 'lr ' + level;
+  const t = new Date().toLocaleTimeString('en',{hour12:false});
+  r.innerHTML = `<span class="lr-t">${t}</span><span class="lr-m">${msg}</span>`;
+  logWrap.insertBefore(r, logWrap.firstChild);
+  if(logWrap.children.length > 200) logWrap.lastChild.remove();
+}
+function setWs(st, lbl){ $('ws-dot').className='ws-dot'+(st==='live'?' live':''); $('ws-lbl').textContent=lbl; }
+
+/* ── Download Events PDF ───────────────────────────────────────────── */
+function downloadEventsPDF(){
+  const { jsPDF } = window.jspdf;
+  if(!jsPDF){ log('jsPDF not loaded yet — try again', 'error'); return; }
+
+  const rows = Array.from(logWrap.querySelectorAll('.lr'));
+  if(!rows.length){ log('no events to export', 'warn'); return; }
+
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const PAGE_W   = 210;
+  const PAGE_H   = 297;
+  const MARGIN_X = 14;
+  const MARGIN_Y = 20;
+  const COL_T    = 28;
+  const COL_M    = PAGE_W - MARGIN_X * 2 - COL_T - 4;
+  const LINE_H   = 5.5;
+  const BODY_H   = PAGE_H - MARGIN_Y - 18;
+
+  const LEVEL_COL = {
+    info:  [53,  224, 122],
+    warn:  [245, 168,  32],
+    error: [255,  64,  64],
+    del:   [255,  64,  64],
+  };
+  const DEFAULT_COL = [100, 130, 160];
+
+  function fillPageBg(){
+    doc.setFillColor(5, 7, 11);
+    doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
+  }
+
+  function drawPageHeader(pageNum, total){
+    fillPageBg();
+    doc.setFillColor(245, 168, 32);
+    doc.rect(MARGIN_X, 9, (PAGE_W - MARGIN_X*2) * 0.33, 0.7, 'F');
+    doc.setFillColor(69, 192, 255);
+    doc.rect(MARGIN_X + (PAGE_W - MARGIN_X*2)*0.33, 9, (PAGE_W - MARGIN_X*2)*0.33, 0.7, 'F');
+    doc.setFillColor(53, 224, 122);
+    doc.rect(MARGIN_X + (PAGE_W - MARGIN_X*2)*0.66, 9, (PAGE_W - MARGIN_X*2)*0.34, 0.7, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(13);
+    doc.setTextColor(245, 168, 32);
+    doc.text('MISSION CONTROL', MARGIN_X, 17);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7);
+    doc.setTextColor(59, 80, 104);
+    doc.text('Event Log Export', MARGIN_X, 21.5);
+    const ts = new Date().toLocaleString('en',{hour12:false});
+    doc.setTextColor(100, 130, 160);
+    doc.text(`Generated: ${ts}`, PAGE_W - MARGIN_X, 17, { align:'right' });
+    doc.text(`Page ${pageNum}${total ? ' / ' + total : ''}`, PAGE_W - MARGIN_X, 21.5, { align:'right' });
+    doc.setDrawColor(25, 40, 64);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN_X, 24, PAGE_W - MARGIN_X, 24);
+  }
+
+  function drawColHeaders(y){
+    doc.setFillColor(8, 13, 20);
+    doc.rect(MARGIN_X, y - 4, PAGE_W - MARGIN_X*2, 5.5, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(7);
+    doc.setTextColor(59, 80, 104);
+    doc.text('TIME', MARGIN_X + 2.5, y);
+    doc.text('LEVEL', MARGIN_X + COL_T + 1, y);
+    doc.text('MESSAGE', MARGIN_X + COL_T + 14, y);
+    return y + 2;
+  }
+
+  const events = rows.map(r => ({
+    time:    (r.querySelector('.lr-t')?.innerText || '').trim(),
+    message: (r.querySelector('.lr-m')?.innerText || '').trim(),
+    level:   [...r.classList].find(c => ['info','warn','error','del'].includes(c)) || 'default',
+  })).reverse();
+
+  let pageNum = 1;
+  drawPageHeader(pageNum);
+  let y = drawColHeaders(MARGIN_Y + 10);
+  let rowAlt = false;
+
+  events.forEach((ev) => {
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7.5);
+    const lines = doc.splitTextToSize(ev.message, COL_M);
+    const rowH  = Math.max(LINE_H, lines.length * LINE_H);
+
+    if(y + rowH > BODY_H){
+      doc.addPage();
+      pageNum++;
+      drawPageHeader(pageNum);
+      y = drawColHeaders(MARGIN_Y + 10);
+      rowAlt = false;
+    }
+
+    if(rowAlt){ doc.setFillColor(10, 16, 24); } else { doc.setFillColor(8, 13, 20); }
+    doc.rect(MARGIN_X, y - 3.5, PAGE_W - MARGIN_X*2, rowH, 'F');
+    rowAlt = !rowAlt;
+
+    const lCol = LEVEL_COL[ev.level] || DEFAULT_COL;
+    doc.setFillColor(...lCol);
+    doc.rect(MARGIN_X, y - 3.5, 1.2, rowH, 'F');
+
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7);
+    doc.setTextColor(100, 130, 160);
+    doc.text(ev.time, MARGIN_X + 2.5, y);
+
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...lCol);
+    const lvlLabel = ev.level === 'default' ? 'LOG' : ev.level.toUpperCase();
+    doc.text(lvlLabel, MARGIN_X + COL_T + 1, y);
+
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(180, 200, 220);
+    lines.forEach((line, li) => { doc.text(line, MARGIN_X + COL_T + 14, y + li * LINE_H); });
+
+    doc.setDrawColor(17, 30, 45);
+    doc.setLineWidth(0.15);
+    doc.line(MARGIN_X, y + rowH - 3.5, PAGE_W - MARGIN_X, y + rowH - 3.5);
+
+    y += rowH;
+  });
+
+  const counts = events.reduce((a,e) => { a[e.level]=(a[e.level]||0)+1; return a; }, {});
+  if(y + 20 > BODY_H){ doc.addPage(); pageNum++; drawPageHeader(pageNum); y = MARGIN_Y + 14; }
+  y += 6;
+  doc.setDrawColor(25, 40, 64);
+  doc.setLineWidth(0.3);
+  doc.line(MARGIN_X, y, PAGE_W - MARGIN_X, y);
+  y += 2;
+  doc.setFillColor(8, 13, 20);
+  doc.rect(MARGIN_X, y, PAGE_W - MARGIN_X*2, 14, 'F');
+  y += 5;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(7);
+  doc.setTextColor(180, 200, 220);
+  doc.text(`TOTAL EVENTS: ${events.length}`, MARGIN_X + 2, y);
+  const summaryParts = Object.entries(counts).map(([lvl, n]) => `${lvl.toUpperCase()}: ${n}`).join('   ');
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(100, 130, 160);
+  doc.text(summaryParts, MARGIN_X + 2, y + 5);
+
+  const fname = `mission-control-events-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.pdf`;
+  doc.save(fname);
+  log(`exported ${events.length} events → ${fname}`, 'info');
+}
+
+$('dl-events-btn').onclick = downloadEventsPDF;
+
+/* ══════════════════════════════════════════════════════════════════════
+   MIC — AudioWorklet pipeline
+   ══════════════════════════════════════════════════════════════════════ */
+let micStream=null, micWorklet=null, micActive=false, voiceTarget='all';
+let _wlLoaded=false, _micCtx=null;
+
+function getMicCtx(){
+  if(!_micCtx || _micCtx.state==='closed')
+    _micCtx = new (window.AudioContext||window.webkitAudioContext)({ sampleRate:SR, latencyHint:'interactive' });
+  if(_micCtx.state==='suspended') _micCtx.resume();
+  if(_micCtx.sampleRate !== SR)
+    log(`warn: AudioContext sampleRate=${_micCtx.sampleRate}, expected ${SR}. Audio may sound wrong.`, 'warn');
+  return _micCtx;
+}
+
+function micReset(){
+  try { if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') return; } catch(_e){ return; }
+  if(micActive){ stopMic(); startMic(); }
+}
+
+document.querySelectorAll('.tgt-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tgt-btn').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel'); voiceTarget = btn.dataset.t;
+    if(micActive){ stopMic(); startMic(); }
+  };
+});
+
+$('mic-btn').onclick = () => micActive ? stopMic() : startMic();
+
+function targetToMask(t){ if(t==='all') return 0x00; if(t==='1') return 0x01; if(t==='2') return 0x02; if(t==='3') return 0x04; return 0x00; }
+
+async function startMic(){
+  if(micActive) return;
+
+  try {
+    if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function'){
+      throw new Error('mediaDevices unavailable');
+    }
+  } catch(_e) {
+    const isHttp = location.protocol === 'http:' &&
+                   location.hostname !== 'localhost' &&
+                   location.hostname !== '127.0.0.1';
+    const httpsUrl = `https://${location.hostname}:3443`;
+    const hint = isHttp
+      ? `Mic needs HTTPS — open ${httpsUrl} and accept the cert warning once`
+      : 'Microphone not supported in this browser';
+    log('mic unavailable: ' + hint, 'warn');
+    $('mic-status').textContent = 'needs HTTPS';
+    $('mic-btn').title = hint;
+    return;
+  }
+
+  micActive = true;
+  $('mic-btn').classList.add('active');
+  $('mic-btn-lbl').textContent = 'Stop Mic';
+  $('mic-status').textContent  = 'mic on → ' + voiceTarget;
+  $('dsp-pill').classList.add('active');
+
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:false,
+              channelCount:1, sampleRate:SR },
+      video: false,
+    });
+
+    const ctx = getMicCtx();
+
+    if(!_wlLoaded){
+      const src  = document.getElementById('worklet-src').textContent;
+      const blob = new Blob([src], {type:'application/javascript'});
+      const url  = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      _wlLoaded = true;
+    }
+
+    const mediaNode = ctx.createMediaStreamSource(micStream);
+    micWorklet = new AudioWorkletNode(ctx, 'mic-processor', { numberOfOutputs:0 });
+
+    micWorklet.port.onmessage = ({ data }) => {
+      const { rms, pcmBuf, seqBuf } = data;
+      $('level-fill').style.width = Math.min(100, rms * 600) + '%';
+      if(!ws || ws.readyState !== 1 || rms < VAD) return;
+      const mask     = targetToMask(voiceTarget);
+      const pcmBytes = new Uint8Array(pcmBuf);
+      const seqBytes = new Uint8Array(seqBuf);
+      const frame    = new Uint8Array(2 + 4 + pcmBytes.length);
+      frame[0] = 0x05;
+      frame[1] = mask;
+      frame[2] = seqBytes[0];
+      frame[3] = seqBytes[1];
+      frame[4] = seqBytes[2];
+      frame[5] = seqBytes[3];
+      frame.set(pcmBytes, 6);
+      ws.send(frame.buffer);
+    };
+
+    mediaNode.connect(micWorklet);
+    log('mic started → ' + voiceTarget + ' (server DSP active)', 'info');
+
+  }catch(err){
+    micActive = false;
+    $('mic-btn').classList.remove('active');
+    $('mic-btn-lbl').textContent = 'Start Mic';
+    $('mic-status').textContent  = 'error: ' + err.message;
+    $('dsp-pill').classList.remove('active');
+    log('mic error: ' + err.message, 'error');
+  }
+}
+
+function stopMic(){
+  micActive = false;
+  $('mic-btn').classList.remove('active');
+  $('mic-btn-lbl').textContent = 'Start Mic';
+  $('mic-status').textContent  = 'mic off';
+  $('dsp-pill').classList.remove('active');
+  $('level-fill').style.width  = '0%';
+  if(micWorklet){ try{ micWorklet.disconnect(); }catch{} micWorklet=null; }
+  if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; }
+  log('mic stopped', 'info');
+}
+
+/* ── WebSocket ─────────────────────────────────────────────────────── */
+let ws;
+function connect(){
+  setWs('', 'connecting');
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  try{ ws = new WebSocket(`${proto}://${location.host}`); }
+  catch(e){ log('WS fail: '+e.message,'error'); return; }
+  ws.binaryType = 'arraybuffer';
+
+  ws.onopen = () => {
+    setWs('live','connected');
+    log('server connected','info');
+    ws.send(JSON.stringify({ type:'browser' }));
+    setTimeout(micReset, 50);
+  };
+
+  ws.onmessage = e => {
+    typeof e.data === 'string' ? handleText(e.data) : handleBinary(e.data);
+  };
+
+  ws.onclose = e => {
+    setWs('', 'disconnected');
+    IDS.forEach(id => setConn(id, false));
+    log(`disconnected (${e.code}) — retry 3s`, 'warn');
+    setTimeout(connect, 3000);
+  };
+
+  ws.onerror = () => log('WS error', 'error');
+}
+
+/* ── Text message handler ──────────────────────────────────────────── */
+function handleText(raw){
+  let msg; try{ msg = JSON.parse(raw); }catch{ return; }
+  switch(msg.event){
+
+    case 'init':
+      if(msg.slots) IDS.forEach(id => {
+        const sd = msg.slots[id];
+        if(!sd) return;
+        if(sd.connected) setConn(id, true, sd.name);
+        if(sd.latencyMs >= 0) setLat(id, sd.latencyMs);
+      });
+      if(msg.screenshots?.length){
+        msg.screenshots.forEach(s => {
+          // FIX: server now stamps slotId on each screenshot entry.
+          // Fall back to name-based lookup only if slotId is missing.
+          const id = s.slotId ?? findSlotByDevice(s.device);
+          if(id != null) addShot(id, s.url, s.name, s.device);
+          else log(`screenshot "${s.name}" skipped — no slot for device "${s.device}"`, 'warn');
+        });
+        log(`loaded ${msg.screenshots.length} screenshot(s)`, 'info');
+      }
+      log('server ready','info');
+      break;
+
+    case 'unity_connected':
+      setConn(msg.slotId, true, msg.name);
+      log(`slot ${msg.slotId} "${msg.name}" connected`, 'info');
+      break;
+
+    case 'unity_disconnected':
+      setConn(msg.slotId, false);
+      log(`slot ${msg.slotId} disconnected`, 'warn');
+      break;
+
+    case 'new_screenshot':
+      // FIX: server broadcasts sanitised device name and slotId together
+      addShot(msg.slotId, msg.url, msg.name, msg.device);
+      log(`screenshot · ${msg.device} / ${msg.name}`, 'info');
+      break;
+
+    case 'screenshot_deleted':
+      removeShot(msg.device, msg.name);
+      log(`deleted · ${msg.device} / ${msg.name}`, 'del');
+      break;
+
+    case 'stats':
+      if(!msg.slots) break;
+      let peak = 0;
+      IDS.forEach(id => {
+        const sd = msg.slots[id]; if(!sd) return;
+        if(sd.latencyMs >= 0) setLat(id, sd.latencyMs);
+        if(sd.bwBps !== undefined){ S[id].bwBps = sd.bwBps; if(sd.bwBps > peak) peak = sd.bwBps; }
+      });
+      IDS.forEach(id => { if(msg.slots[id]) updateBw(id, msg.slots[id].bwBps||0); });
+      maxBw = Math.max(maxBw, peak);
+      break;
+
+    case 'unity_event':
+      log(`slot ${msg.slotId}: ${JSON.stringify(msg.payload)}`);
+      break;
+
+    case 'chat_message':
+      if(IDS.includes(msg.slotId)) recvChatMsg(msg.slotId, msg.text);
+      break;
+  }
+}
+
+// FIX: findSlotByDevice checks both raw and sanitised names.
+// Returns null (not 1) when nothing matches — callers must guard for null.
+function findSlotByDevice(name) {
+  if(name == null) return null;
+  // 1. Direct map (populated by setConn and addShot)
+  if(deviceSlot[name] != null) return deviceSlot[name];
+  const san = sanitiseName(name);
+  if(deviceSlot[san] != null) return deviceSlot[san];
+  // 2. Scan current slot names (both raw and sanitised)
+  for(const id of IDS){
+    if(S[id].name === name || sanitiseName(S[id].name) === san) return id;
+  }
+  return null;
+}
+
+/* ── Binary message handler ────────────────────────────────────────── */
+function handleBinary(buf){
+  const v   = new Uint8Array(buf);
+  const tag = v[0];
+
+  if(tag === 0x02){
+    const id = v[1]; if(!IDS.includes(id)) return;
+    const blob = new Blob([new Uint8Array(buf, 2)], {type:'image/jpeg'});
+    const newUrl = URL.createObjectURL(blob);
+    const img    = $(`sv-${id}`);
+    img.onload = () => {
+      const old = urlPool[id];
+      if(old) URL.revokeObjectURL(old);
+      urlPool[id] = newUrl;
+      tickFrame(id);
+      maybeSyncFs(id);
+    };
+    img.src = newUrl;
+    if(!S[id].connected) setConn(id, true, S[id].name);
+    return;
+  }
+
+  if(tag === 0x03){
+    // FIX: populate deviceSlot from the slot's known name before calling addShot,
+    // so deletion from the lightbox always finds the right slot.
+    const id = v[1]; if(!IDS.includes(id)) return;
+    deviceSlot[S[id].name] = id;
+    deviceSlot[sanitiseName(S[id].name)] = id;
+    const url = URL.createObjectURL(new Blob([new Uint8Array(buf, 2)], {type:'image/png'}));
+    addShot(id, url, `${new Date().toISOString().replace(/[:.]/g,'-')}.png`, sanitiseName(S[id].name));
+    return;
+  }
+}
+
+window.addEventListener('resize', () => IDS.forEach(id => drawBw(id)));
+setTimeout(() => IDS.forEach(id => drawBw(id)), 120);
+connect();
+})();
+</script>
+</body>
+</html>

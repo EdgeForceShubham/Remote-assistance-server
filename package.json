@@ -1,0 +1,15 @@
+{
+  "name": "unity-session-server",
+  "version": "1.0.0",
+  "description": "Real-time relay server for Unity voice, screen share, and screenshots",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1",
+    "opusscript": "^0.1.1",
+    "selfsigned": "^5.5.0",
+    "ws": "^8.20.0"
+  }
+}
